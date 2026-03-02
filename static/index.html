@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiagAgent-ML - 模型训练与推理平台故障诊断系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #eee;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .card h2 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .query-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 1em;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .quick-queries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .quick-query {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .quick-query:hover {
+            background: rgba(0,212,255,0.3);
+        }
+        
+        .result-section {
+            min-height: 200px;
+        }
+        
+        .diagnosis-result {
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .diagnosis-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .confidence-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: normal;
+        }
+        
+        .confidence-high {
+            background: rgba(0,255,136,0.2);
+            color: #00ff88;
+        }
+        
+        .confidence-medium {
+            background: rgba(255,193,7,0.2);
+            color: #ffc107;
+        }
+        
+        .confidence-low {
+            background: rgba(255,82,82,0.2);
+            color: #ff5252;
+        }
+        
+        .result-item {
+            margin-bottom: 8px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .result-label {
+            color: #888;
+            min-width: 80px;
+        }
+        
+        .services-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .service-tag {
+            padding: 4px 10px;
+            background: rgba(124,58,237,0.3);
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        
+        .suggestions-list {
+            list-style: none;
+        }
+        
+        .suggestions-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .suggestions-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+        }
+        
+        .routing-info {
+            padding: 15px;
+            background: rgba(255,193,7,0.1);
+            border: 1px solid rgba(255,193,7,0.3);
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .routing-info h3 {
+            color: #ffc107;
+            margin-bottom: 10px;
+        }
+        
+        .logs-content, .metrics-content {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.85em;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: #c9d1d9;
+            line-height: 1.6;
+        }
+        
+        .chart-container {
+            height: 300px;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .engine-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .engine-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        
+        .engine-option input {
+            cursor: pointer;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .error-message {
+            padding: 15px;
+            background: rgba(255,82,82,0.1);
+            border: 1px solid rgba(255,82,82,0.3);
+            border-radius: 8px;
+            color: #ff5252;
+        }
+        
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>DiagAgent-ML</h1>
+            <p class="subtitle">基于大语言模型的模型训练与推理平台故障诊断系统</p>
+        </header>
+        
+        <div class="main-grid">
+            <div class="card full-width">
+                <h2>🔍 故障诊断</h2>
+                <div class="query-section">
+                    <input type="text" id="queryInput" placeholder="请描述故障现象，如：GPU内存溢出、训练卡死、推理超时等">
+                    <button class="btn-primary" onclick="diagnose()">开始诊断</button>
+                </div>
+                
+                <div class="engine-toggle">
+                    <label class="engine-option">
+                        <input type="checkbox" id="useLLM" checked>
+                        <span>LLM Agent 引擎</span>
+                    </label>
+                    <label class="engine-option">
+                        <input type="checkbox" id="useOrchestrator" checked>
+                        <span>Orchestrator 引擎</span>
+                    </label>
+                </div>
+                
+                <div class="quick-queries">
+                    <span class="quick-query" onclick="quickQuery('GPU内存溢出')">GPU内存溢出</span>
+                    <span class="quick-query" onclick="quickQuery('训练任务卡死')">训练卡死</span>
+                    <span class="quick-query" onclick="quickQuery('推理延迟过高')">推理延迟</span>
+                    <span class="quick-query" onclick="quickQuery('模型加载失败')">模型加载失败</span>
+                    <span class="quick-query" onclick="quickQuery('数据管道阻塞')">数据管道阻塞</span>
+                </div>
+            </div>
+            
+            <div class="card full-width result-section" id="resultSection">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <span>诊断中...</span>
+                </div>
+                
+                <div id="resultContent" class="hidden">
+                    <div class="diagnosis-result">
+                        <div class="diagnosis-title">
+                            <span id="diagnosisTitle">诊断结论</span>
+                            <span class="confidence-badge" id="confidenceBadge">置信度</span>
+                        </div>
+                        
+                        <div class="result-item">
+                            <span class="result-label">根因:</span>
+                            <span id="rootCause"></span>
+                        </div>
+                        
+                        <div class="result-item">
+                            <span class="result-label">受影响:</span>
+                            <div class="services-list" id="servicesList"></div>
+                        </div>
+                        
+                        <div class="result-item">
+                            <span class="result-label">建议:</span>
+                        </div>
+                        <ul class="suggestions-list" id="suggestionsList"></ul>
+                    </div>
+                    
+                    <div id="routingInfo" class="routing-info hidden">
+                        <h3>⚠️ 需要人工介入</h3>
+                        <p id="routingMessage"></p>
+                    </div>
+                </div>
+                
+                <div id="errorContent" class="hidden">
+                    <div class="error-message" id="errorMessage"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📊 日志信息</h2>
+                <div class="logs-content" id="logsContent">
+                    诊断后将显示相关日志...
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📈 指标信息</h2>
+                <div class="metrics-content" id="metricsContent">
+                    诊断后将显示相关指标...
+                </div>
+            </div>
+            
+            <div class="card full-width">
+                <h2>🔗 服务拓扑</h2>
+                <div id="topologyChart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let topologyChart = null;
+        
+        function initTopologyChart() {
+            topologyChart = echarts.init(document.getElementById('topologyChart'));
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    triggerOn: 'mousemove'
+                },
+                series: [
+                    {
+                        type: 'graph',
+                        layout: 'force',
+                        force: {
+                            repulsion: 200,
+                            edgeLength: 120
+                        },
+                        roam: true,
+                        label: {
+                            show: true,
+                            color: '#fff',
+                            fontSize: 12
+                        },
+                        data: [
+                            {name: 'trainer', symbolSize: 60, itemStyle: {color: '#7c3aed'}},
+                            {name: 'inference-server', symbolSize: 50, itemStyle: {color: '#00d4ff'}},
+                            {name: 'model-registry', symbolSize: 45, itemStyle: {color: '#00ff88'}},
+                            {name: 'gpu-scheduler', symbolSize: 55, itemStyle: {color: '#ffc107'}},
+                            {name: 'data-pipeline', symbolSize: 45, itemStyle: {color: '#ff5252'}}
+                        ],
+                        links: [
+                            {source: 'trainer', target: 'gpu-scheduler'},
+                            {source: 'gpu-scheduler', target: 'model-registry'},
+                            {source: 'model-registry', target: 'inference-server'},
+                            {source: 'gpu-scheduler', target: 'data-pipeline'}
+                        ],
+                        lineStyle: {
+                            color: 'source',
+                            curveness: 0.1
+                        }
+                    }
+                ]
+            };
+            
+            topologyChart.setOption(option);
+            
+            window.addEventListener('resize', () => {
+                topologyChart.resize();
+            });
+        }
+        
+        function quickQuery(text) {
+            document.getElementById('queryInput').value = text;
+            diagnose();
+        }
+        
+        async function diagnose() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) {
+                alert('请输入故障描述');
+                return;
+            }
+            
+            const useLLM = document.getElementById('useLLM').checked;
+            const useOrchestrator = document.getElementById('useOrchestrator').checked;
+            
+            if (!useLLM && !useOrchestrator) {
+                alert('请至少选择一个诊断引擎');
+                return;
+            }
+            
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultContent').classList.add('hidden');
+            document.getElementById('errorContent').classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/diagnose/diagnose', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        use_llm: useLLM,
+                        use_orchestrator: useOrchestrator
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                displayResult(data);
+                
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('errorContent').classList.remove('hidden');
+                document.getElementById('errorMessage').textContent = `诊断失败: ${error.message}`;
+            }
+        }
+        
+        function displayResult(data) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('resultContent').classList.remove('hidden');
+            
+            document.getElementById('diagnosisTitle').textContent = data.diagnosis || '诊断完成';
+            
+            const confidence = data.confidence || 0;
+            const badge = document.getElementById('confidenceBadge');
+            badge.textContent = `置信度: ${(confidence * 100).toFixed(0)}%`;
+            
+            if (confidence >= 0.7) {
+                badge.className = 'confidence-badge confidence-high';
+            } else if (confidence >= 0.5) {
+                badge.className = 'confidence-badge confidence-medium';
+            } else {
+                badge.className = 'confidence-badge confidence-low';
+            }
+            
+            document.getElementById('rootCause').textContent = data.root_cause || '无';
+            
+            const servicesList = document.getElementById('servicesList');
+            servicesList.innerHTML = '';
+            (data.affected_services || []).forEach(service => {
+                const tag = document.createElement('span');
+                tag.className = 'service-tag';
+                tag.textContent = service;
+                servicesList.appendChild(tag);
+            });
+            
+            const suggestionsList = document.getElementById('suggestionsList');
+            suggestionsList.innerHTML = '';
+            (data.suggestions || []).forEach(suggestion => {
+                const li = document.createElement('li');
+                li.textContent = suggestion;
+                suggestionsList.appendChild(li);
+            });
+            
+            if (data.findings) {
+                if (data.findings.logs) {
+                    document.getElementById('logsContent').textContent = data.findings.logs;
+                }
+                if (data.findings.metrics) {
+                    document.getElementById('metricsContent').textContent = data.findings.metrics;
+                }
+            }
+            
+            const routingInfo = document.getElementById('routingInfo');
+            if (data.needs_human_review && data.routing_info) {
+                routingInfo.classList.remove('hidden');
+                document.getElementById('routingMessage').textContent = 
+                    data.routing_info.message || '系统置信度不足，需要人工专家介入';
+            } else {
+                routingInfo.classList.add('hidden');
+            }
+            
+            highlightServices(data.affected_services || []);
+        }
+        
+        function highlightServices(services) {
+            if (!topologyChart) return;
+            
+            const option = topologyChart.getOption();
+            const data = option.series[0].data;
+            
+            data.forEach(node => {
+                if (services.includes(node.name)) {
+                    node.symbolSize = node.symbolSize * 1.3;
+                    node.itemStyle = {
+                        ...node.itemStyle,
+                        borderColor: '#fff',
+                        borderWidth: 3
+                    };
+                } else {
+                    node.symbolSize = Math.max(30, node.symbolSize * 0.8);
+                }
+            });
+            
+            topologyChart.setOption(option);
+        }
+        
+        document.getElementById('queryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                diagnose();
+            }
+        });
+        
+        initTopologyChart();
+    </script>
+</body>
+</html>
